@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\UserRequest;
+use App\Models\User;
+use Exception;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+
+class UserController extends Controller
+{
+    //Função para listar todos os usuários
+    public function index(): JsonResponse
+    {
+        $users = User::orderBy('id', 'DESC')->paginate(10);
+        return response()->json([
+            'status' => true,
+            'users' => $users
+        ], 200);
+    }
+
+    //Função para mostrar um usuário específico
+    public function show(int $id): JsonResponse
+    {
+        $user = User::find($id);
+
+        if (!$user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Usuário não encontrado'
+            ], 404);
+        }
+
+        return response()->json([
+            'status' => true,
+            'user' => $user
+        ], 200);
+    }
+
+    //Função para criar um novo usuário
+    public function store(UserRequest $request): JsonResponse
+    {
+        DB::beginTransaction();
+
+        try {
+            $user = User::create([
+                'nome_usuario' => $request->nome_usuario,
+                'email_usuario' => $request->email_usuario,
+                'password_usuario' => bcrypt($request->password_usuario),
+                'documento_usuario' => $request->documento_usuario,
+                'telefone_usuario' => $request->telefone_usuario,
+                'tipo_usuario' => $request->tipo_usuario,
+                'status_usuario' => $request->status_usuario,
+                'data_cadastro_usuario' => now(),
+            ]);
+
+            DB::commit();
+            return response()->json([
+                'status' => true,
+                'user' => $user,
+                'message' => 'Usuário criado com sucesso'
+            ], 201);
+        }
+        catch (Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'status' => false,
+                'message' => 'Erro ao criar usuário: ' . $e->getMessage(),
+            ], 400);
+        }
+    }
+
+    //Função para atualizar um usuário existente
+    public function update(UserRequest $request, User $user): JsonResponse
+    {
+        DB::beginTransaction();
+
+        try {
+            $user->update([
+                'nome_usuario' => $request->nome_usuario,
+                'email_usuario' => $request->email_usuario,
+                'password_usuario' => bcrypt($request->password_usuario),
+                'documento_usuario' => $request->documento_usuario,
+                'telefone_usuario' => $request->telefone_usuario,
+                'tipo_usuario' => $request->tipo_usuario,
+                'status_usuario' => $request->status_usuario,
+            ]);
+
+            DB::commit();
+            return response()->json([
+                'status' => true,
+                'user' => $user,
+                'message' => 'Usuário atualizado com sucesso'
+            ], 200);
+        }
+        catch (Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'status' => false,
+                'message' => 'Erro ao atualizar usuário',
+            ], 400);
+        }
+    }
+
+    //Função para deletar um usuário
+    public function destroy(User $user): JsonResponse
+    {
+        DB::beginTransaction();
+
+        try {
+            $user->delete();
+
+            DB::commit();
+            return response()->json([
+                'status' => true,
+                'message' => 'Usuário deletado com sucesso'
+            ], 200);
+        }
+        catch (Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'status' => false,
+                'message' => 'Erro ao deletar usuário',
+            ], 400);
+        }
+    }
+}
