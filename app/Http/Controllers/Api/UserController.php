@@ -14,10 +14,27 @@ class UserController extends Controller
     //Função para listar todos os usuários
     public function index(): JsonResponse
     {
-        $users = User::orderBy('id', 'DESC')->paginate(10);
+        $query = User::with('departamento')->orderBy('id', 'DESC');
+
+        if (request()->has('all')) {
+            $users = $query->get();
+        } else {
+            $users = $query->paginate(100);
+        }
+
         return response()->json([
             'status' => true,
             'users' => $users
+        ], 200);
+    }
+    
+    //Função para listar exclusivamente os colaboradores
+    public function getColaboradores(): JsonResponse
+    {
+        $colaboradores = User::with('departamento')->where('tipo_usuario', 2)->orderBy('nome_usuario', 'ASC')->get();
+        return response()->json([
+            'status' => true,
+            'colaboradores' => $colaboradores
         ], 200);
     }
 
@@ -52,6 +69,7 @@ class UserController extends Controller
                 'documento_usuario' => $request->documento_usuario,
                 'telefone_usuario' => $request->telefone_usuario,
                 'tipo_usuario' => $request->tipo_usuario,
+                'departamento_id' => $request->departamento_id,
                 'status_usuario' => $request->status_usuario,
                 'data_cadastro_usuario' => now(),
             ]);
@@ -78,15 +96,21 @@ class UserController extends Controller
         DB::beginTransaction();
 
         try {
-            $user->update([
+            $data = [
                 'nome_usuario' => $request->nome_usuario,
                 'email_usuario' => $request->email_usuario,
-                'password_usuario' => bcrypt($request->password_usuario),
                 'documento_usuario' => $request->documento_usuario,
                 'telefone_usuario' => $request->telefone_usuario,
                 'tipo_usuario' => $request->tipo_usuario,
+                'departamento_id' => $request->departamento_id,
                 'status_usuario' => $request->status_usuario,
-            ]);
+            ];
+
+            if ($request->filled('password_usuario')) {
+                $data['password_usuario'] = bcrypt($request->password_usuario);
+            }
+
+            $user->update($data);
 
             DB::commit();
             return response()->json([

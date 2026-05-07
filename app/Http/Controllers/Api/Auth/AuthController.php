@@ -27,8 +27,20 @@ class AuthController extends Controller
             /** @var \App\Models\User $user */
             $user = Auth::user();
 
+            // Verificar se o usuário está ativo
+            if (!$user->status_usuario) {
+                Auth::logout();
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Sua conta está desativada. Entre em contato com a administração.'
+                ], 403);
+            }
+
             // Agora o PHP sabe que $user tem o método createToken
             $token = $user->createToken('access_token')->plainTextToken;
+
+            // Carrega o departamento se existir
+            $user->load('departamento');
 
             return response()->json([
                 'status' => true,

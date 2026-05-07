@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
 use App\Models\AtendimentoDenuncia;
 use App\Models\FotoDenuncia;
+use App\Models\Notificacao;
+use App\Enums\StatusDenuncia;
 
 class Denuncia extends Model
 {
@@ -22,21 +24,44 @@ class Denuncia extends Model
         'tipo_denuncia',
         'descricao_denuncia',
         'status_denuncia',
+        'justificativa_cancelamento',
+        'mensagem_cidadao',
         'latitude_denuncia',
         'longitude_denuncia',
         'id_user',
+        'prioridade_id',
     ];
 
     /**
-     * Uma denúncia pertence a um usuário
+     * Casts automáticos — status mapeado para o Enum.
      */
-    public function usuario()
+    protected $casts = [
+        'status_denuncia' => StatusDenuncia::class,
+    ];
+
+    /**
+     * Appends automáticos nas respostas JSON.
+     */
+    protected $appends = ['status_info'];
+
+    /**
+     * Accessor: retorna informações completas do status (id, nome, cor).
+     */
+    public function getStatusInfoAttribute(): ?array
     {
-        return $this->belongsTo(User::class, 'id_user', 'id_user');
+        return $this->status_denuncia ? $this->status_denuncia->toArray() : null;
     }
 
     /**
-     * Uma denúncia pode ter vários atendimentos
+     * Uma denúncia pertence a um usuário (cidadão).
+     */
+    public function usuario()
+    {
+        return $this->belongsTo(User::class, 'id_user', 'id');
+    }
+
+    /**
+     * Uma denúncia pode ter vários atendimentos.
      */
     public function atendimentos()
     {
@@ -44,10 +69,34 @@ class Denuncia extends Model
     }
 
     /**
-     * Uma denúncia pode ter várias fotos
+     * Uma denúncia pode ter várias fotos.
      */
     public function fotos()
     {
         return $this->hasMany(FotoDenuncia::class, 'id_denuncia', 'id_denuncia');
+    }
+
+    /**
+     * Uma denúncia pode ter várias notificações.
+     */
+    public function notificacoes()
+    {
+        return $this->hasMany(Notificacao::class, 'id_denuncia', 'id_denuncia');
+    }
+
+    /**
+     * Uma denúncia pode ter uma prioridade vinculada.
+     */
+    public function prioridade()
+    {
+        return $this->belongsTo(Prioridade::class, 'prioridade_id', 'id');
+    }
+
+    /**
+     * Uma denúncia pertence a um tipo de denúncia.
+     */
+    public function tipo()
+    {
+        return $this->belongsTo(TipoDenuncia::class, 'tipo_denuncia', 'id');
     }
 }

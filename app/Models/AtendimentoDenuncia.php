@@ -19,8 +19,22 @@ class AtendimentoDenuncia extends Model
         'id_denuncia',
         'id_user',
         'descricao_atendimento',
+        'observacao_colaborador',
+        'relatorio_colaborador',
         'data_atendimento',
         'status_atendimento',
+        'data_inicio_atendimento',
+        'data_fim_atendimento',
+        'tempo_acumulado',
+    ];
+
+    /**
+     * Casts dos campos.
+     */
+    protected $casts = [
+        'data_inicio_atendimento' => 'datetime',
+        'data_fim_atendimento'    => 'datetime',
+        'tempo_acumulado'         => 'integer',
     ];
 
     /**
@@ -36,6 +50,6 @@ class AtendimentoDenuncia extends Model
      */
     public function usuario()
     {
-        return $this->belongsTo(User::class, 'id_user', 'id_user');
+        return $this->belongsTo(User::class, 'id_user', 'id');
     }
 }

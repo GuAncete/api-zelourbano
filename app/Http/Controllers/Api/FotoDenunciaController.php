@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class FotoDenunciaController extends Controller
 {
-    public function index() : JsonResponse
+    public function index(): JsonResponse
     {
         $fotos = FotoDenuncia::orderBy('id_foto', 'DESC')->paginate(10);
         return response()->json([
@@ -20,7 +20,7 @@ class FotoDenunciaController extends Controller
         ], 200);
     }
 
-    public function show($id) : JsonResponse
+    public function show($id): JsonResponse
     {
         $foto = FotoDenuncia::find($id);
 
@@ -37,8 +37,29 @@ class FotoDenunciaController extends Controller
         ], 200);
     }
 
-    public function store(Request $request) : JsonResponse
+    public function store(Request $request): JsonResponse
     {
+        try {
+            $request->validate([
+                'id_denuncia' => 'required|exists:denuncias,id_denuncia',
+                'caminho_foto' => 'required_without:photo',
+                'photo' => 'required_without:caminho_foto|image|max:10240', // max 10MB
+            ], [
+                'id_denuncia.required' => 'O ID da denúncia é obrigatório',
+                'id_denuncia.exists' => 'A denúncia informada não existe',
+                'caminho_foto.required_without' => 'Você precisa enviar a imagem no campo photo ou o caminho no campo caminho_foto',
+                'photo.required_without' => 'O arquivo da foto é obrigatório',
+                'photo.image' => 'O arquivo enviado deve ser uma imagem válida',
+            ]);
+        }
+        catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Erro de validação da foto',
+                'errors' => $e->errors()
+            ], 422);
+        }
+
         DB::beginTransaction();
         try {
             // Se veio um arquivo multipart com a chave 'photo', salva no storage
@@ -47,7 +68,8 @@ class FotoDenunciaController extends Controller
                 $file = $request->file('photo');
                 $path = $file->store('fotos', 'public'); // storage/app/public/fotos
                 $caminho = $path;
-            } elseif ($request->filled('caminho_foto')) {
+            }
+            elseif ($request->filled('caminho_foto')) {
                 $caminho = $request->caminho_foto;
             }
 
@@ -61,7 +83,8 @@ class FotoDenunciaController extends Controller
                 'foto' => $foto,
                 'message' => 'Foto criada com sucesso'
             ], 201);
-        } catch (Exception $e) {
+        }
+        catch (Exception $e) {
             DB::rollBack();
             return response()->json([
                 'status' => false,
@@ -71,7 +94,7 @@ class FotoDenunciaController extends Controller
         }
     }
 
-    public function update(Request $request, FotoDenuncia $foto) : JsonResponse
+    public function update(Request $request, FotoDenuncia $foto): JsonResponse
     {
         DB::beginTransaction();
 
@@ -87,7 +110,8 @@ class FotoDenunciaController extends Controller
                 'foto' => $foto,
                 'message' => 'Foto atualizada com sucesso'
             ], 200);
-        } catch (Exception $e) {
+        }
+        catch (Exception $e) {
             DB::rollBack();
             return response()->json([
                 'status' => false,
@@ -97,7 +121,7 @@ class FotoDenunciaController extends Controller
         }
     }
 
-    public function destroy(FotoDenuncia $foto) : JsonResponse
+    public function destroy(FotoDenuncia $foto): JsonResponse
     {
         DB::beginTransaction();
 
@@ -109,7 +133,8 @@ class FotoDenunciaController extends Controller
                 'status' => true,
                 'message' => 'Foto deletada com sucesso'
             ], 200);
-        } catch (Exception $e) {
+        }
+        catch (Exception $e) {
             DB::rollBack();
             return response()->json([
                 'status' => false,

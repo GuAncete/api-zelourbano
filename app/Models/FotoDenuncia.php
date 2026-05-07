@@ -16,6 +16,7 @@ class FotoDenuncia extends Model
     protected $fillable = [
         'id_denuncia',
         'caminho_foto',
+        'tipo',
     ];
 
     /**

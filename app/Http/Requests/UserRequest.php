@@ -25,19 +25,43 @@ class UserRequest extends FormRequest
     }
 
     /**
+     * Prepare the data for validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'documento_usuario' => preg_replace('/[^0-9]/', '', $this->documento_usuario),
+            'telefone_usuario' => $this->telefone_usuario ? preg_replace('/[^0-9]/', '', $this->telefone_usuario) : null,
+        ]);
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
+        $user = $this->route('user');
+        $userId = $user ? (is_object($user) ? $user->id : $user) : null;
+
         return [
             'nome_usuario' => 'required|string|max:255',
-            'email_usuario' => 'required|email|unique:users,email_usuario',
-            'password_usuario' => 'required|string|min:8',
-            'documento_usuario' => 'required|string|max:20|unique:users,documento_usuario',
+            'email_usuario' => [
+                'required',
+                'email',
+                \Illuminate\Validation\Rule::unique('users', 'email_usuario')->ignore($userId)
+            ],
+            'password_usuario' => $userId ? 'nullable|string|min:8' : 'required|string|min:8',
+            'documento_usuario' => [
+                'required',
+                'string',
+                'max:20',
+                \Illuminate\Validation\Rule::unique('users', 'documento_usuario')->ignore($userId)
+            ],
             'telefone_usuario' => 'nullable|string|max:15',
             'tipo_usuario' => 'required',
+            'departamento_id' => 'nullable|exists:departamentos,id',
             'status_usuario' => 'required|boolean',
         ];
     }

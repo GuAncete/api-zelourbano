@@ -26,6 +26,7 @@ class User extends Authenticatable
         'documento_usuario',
         'telefone_usuario',
         'tipo_usuario',
+        'departamento_id',
         'status_usuario',
         'data_cadastro_usuario',
     ];
@@ -45,6 +46,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password_usuario' => 'hashed',
         'status_usuario' => 'boolean',
+        'departamento_id' => 'integer',
         'data_cadastro_usuario' => 'date',
     ];
 
@@ -67,6 +69,11 @@ class User extends Authenticatable
     /**
      * Relacionamentos
      */
+    public function departamento()
+    {
+        return $this->belongsTo(Departamento::class, 'departamento_id');
+    }
+
     public function denuncias()
     {
         return $this->hasMany(Denuncia::class, 'user_id');
