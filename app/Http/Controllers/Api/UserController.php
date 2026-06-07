@@ -62,15 +62,24 @@ class UserController extends Controller
         DB::beginTransaction();
 
         try {
+            $tipoUsuario = $request->tipo_usuario ?? 0;
+            
+            // Segurança: Apenas administrador pode criar outros admins (1) ou colaboradores (2).
+            // Se for cadastro público, força para cidadão (0).
+            $userLogado = request()->user('sanctum');
+            if (!$userLogado || $userLogado->tipo_usuario != 1) {
+                $tipoUsuario = 0; // Força Cidadão
+            }
+
             $user = User::create([
                 'nome_usuario' => $request->nome_usuario,
                 'email_usuario' => $request->email_usuario,
                 'password_usuario' => bcrypt($request->password_usuario),
                 'documento_usuario' => $request->documento_usuario,
                 'telefone_usuario' => $request->telefone_usuario,
-                'tipo_usuario' => $request->tipo_usuario,
-                'departamento_id' => $request->departamento_id,
-                'status_usuario' => $request->status_usuario,
+                'tipo_usuario' => $tipoUsuario,
+                'departamento_id' => ($tipoUsuario != 0) ? $request->departamento_id : null,
+                'status_usuario' => $request->status_usuario ?? true,
                 'data_cadastro_usuario' => now(),
             ]);
 
@@ -111,6 +120,11 @@ class UserController extends Controller
             }
 
             $user->update($data);
+
+            // Se o usuário foi desativado, revoga todos os tokens para derrubar logins ativos
+            if (!$user->status_usuario) {
+                $user->tokens()->delete();
+            }
 
             DB::commit();
             return response()->json([

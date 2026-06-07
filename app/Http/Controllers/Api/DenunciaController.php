@@ -38,12 +38,14 @@ class DenunciaController extends Controller
 
         // Filtra denúncias atribuídas a um colaborador específico (usado no app mobile)
         if ($request->has('id_colaborador')) {
-            $query->whereHas('atendimentos', function ($q) use ($request) {
+            $query->whereIn('status_denuncia', [
+                StatusDenuncia::ATRIBUIDO->value,
+                StatusDenuncia::EM_ANDAMENTO->value
+            ])->whereHas('atendimentos', function ($q) use ($request) {
                 $q->where('id_user', $request->id_colaborador)
                   ->whereIn('status_atendimento', [
                       StatusDenuncia::ATRIBUIDO->value, 
-                      StatusDenuncia::EM_ANDAMENTO->value,
-                      StatusDenuncia::PRE_FINALIZADO->value // Para histórico/revisão se necessário
+                      StatusDenuncia::EM_ANDAMENTO->value
                   ]);
             });
         }
